@@ -118,3 +118,35 @@ docker run -p 5000:5000 sing-box:latest
 }
 ```
 
+
+
+---
+
+## 自定义 Sukka 模板（本 fork）
+
+本 fork 在 `config_template/` 中新增两份模板：
+
+- `sb-config-1.14-sukka-windows.json`：Windows SFW；23 个远程 Sukka rule_set；TUN + mixed 7890 / Clash API 9090；`find_process: true`
+- `sb-config-1.14-sukka-ios.json`：iOS `sing-box MT`；22 个远程 Sukka rule_set（去掉 4.9MB 的 `sukka-reject-domain`）；TUN + mixed 17894 / Clash API 19094；`find_process: false`；带 Tailscale endpoint（无 auth_key，交互式登录）
+
+模板特性：
+
+- 节点由 `main.py` 从 `providers.json` 的订阅自动生成
+- 地区组使用 `{all}` + filter 自动筛选 HK/TW/JP/SG/US
+- `全部节点` 自动排除机场提示伪节点（`剩余流量|距离下次重置|套餐到期|请使用最新代理工具|倍率提示`）
+- 策略组沿用 my-sukka-config：`🎯节点选择 → 手动选择 → 智能选择 → 功能组 → 🐳漏网之鱼 → 🔧自定义域名 → 地区 Auto → 地区手动 → 全部节点`
+- 规则集使用 `https://ruleset.skk.moe/sing-box/...` 远程 URL，通过 `http_clients` 的 `ruleset-client`（detour `🎯节点选择`）下载
+- Windows 模板默认 `智能选择` = `🇸🇬-Auto`，`🐳漏网之鱼` 默认 `🎯节点选择`
+
+使用（本 fork 模板列表中显示为第 6、7 项，命令行的 `--template_index` 是 0-based）：
+
+```bash
+python main.py --template_index=5   # sb-config-1.14-sukka-ios.json
+python main.py --template_index=6   # sb-config-1.14-sukka-windows.json
+```
+
+CI：`.github/workflows/templates-ci.yml` 用假节点渲染模板并下载 sing-box 1.14.10 执行 `sing-box check`。本地可运行：
+
+```bash
+python3 ci/validate_templates.py --out-dir build
+```

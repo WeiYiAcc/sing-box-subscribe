@@ -1,0 +1,45 @@
+name: Template CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-templates:
+    name: Validate custom templates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download sing-box 1.14.10
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/sing-box.tar.gz \
+            https://github.com/SagerNet/sing-box/releases/download/v1.14.10/sing-box-1.14.10-linux-amd64.tar.gz
+          mkdir -p /tmp/sing-box
+          tar -xzf /tmp/sing-box.tar.gz -C /tmp/sing-box --strip-components=1
+          /tmp/sing-box/sing-box version
+
+      - name: Render templates with sample nodes
+        run: python3 ci/validate_templates.py --out-dir build
+
+      - name: Check generated configs with sing-box
+        run: |
+          set -euo pipefail
+          for f in build/*.json; do
+            echo "checking $f"
+            /tmp/sing-box/sing-box check -c "$f"
+          done

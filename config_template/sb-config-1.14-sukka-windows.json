@@ -1,0 +1,939 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090",
+      "secret": "myclash",
+      "default_mode": "Rule"
+    },
+    "cache_file": {
+      "enabled": true,
+      "store_fakeip": true,
+      "store_dns": true
+    }
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "hosts_fix",
+        "type": "hosts",
+        "predefined": {
+          "dns.alidns.com": [
+            "223.5.5.5",
+            "223.6.6.6"
+          ],
+          "doh.pub": [
+            "1.12.12.21",
+            "120.53.53.53"
+          ],
+          "dns.google": [
+            "8.8.8.8",
+            "8.8.4.4"
+          ],
+          "cloudflare-dns.com": [
+            "104.16.248.249",
+            "104.16.249.249"
+          ]
+        }
+      },
+      {
+        "tag": "cf-doh",
+        "type": "https",
+        "server": "cloudflare-dns.com",
+        "detour": "🎯节点选择",
+        "domain_resolver": "hosts_fix"
+      },
+      {
+        "tag": "gg-doh",
+        "type": "https",
+        "server": "dns.google",
+        "detour": "🎯节点选择",
+        "domain_resolver": "hosts_fix"
+      },
+      {
+        "tag": "ali-doh",
+        "type": "https",
+        "server": "dns.alidns.com",
+        "domain_resolver": "hosts_fix"
+      },
+      {
+        "tag": "tx-doh",
+        "type": "https",
+        "server": "doh.pub",
+        "domain_resolver": "hosts_fix"
+      },
+      {
+        "tag": "remote",
+        "type": "fakeip",
+        "inet4_range": "198.18.0.0/15",
+        "inet6_range": "fc00::/18"
+      },
+      {
+        "tag": "local",
+        "type": "local",
+        "neighbor_domain": [
+          ".local",
+          ".lan"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "clash_mode": "Direct",
+        "action": "route",
+        "server": "local"
+      },
+      {
+        "clash_mode": "Global",
+        "action": "route",
+        "server": "remote"
+      },
+      {
+        "rule_set": [
+          "sukka-apple-cn"
+        ],
+        "action": "route",
+        "server": "ali-doh"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "clash_mode": "AllowAds",
+            "invert": true
+          },
+          {
+            "rule_set": [
+              "sukka-reject-domain",
+              "sukka-reject"
+            ]
+          }
+        ],
+        "action": "reject"
+      },
+      {
+        "query_type": "HTTPS",
+        "action": "reject"
+      },
+      {
+        "domain_suffix": [
+          "lancache.steamcontent.com",
+          "10099.com.cn",
+          "msftconnecttest.com",
+          "msftncsi.com",
+          "local",
+          "lan",
+          "home",
+          "internal",
+          "corp",
+          "example.com"
+        ],
+        "server": "local"
+      },
+      {
+        "query_type": [
+          "A",
+          "AAAA"
+        ],
+        "action": "route",
+        "server": "remote",
+        "rewrite_ttl": 1
+      }
+    ],
+    "optimistic": true,
+    "strategy": "prefer_ipv4",
+    "final": "ali-doh"
+  },
+  "inbounds": [
+    {
+      "tag": "tun-in",
+      "type": "tun",
+      "address": [
+        "172.19.0.0/30",
+        "fdfe:dcba:9876::0/126"
+      ],
+      "stack": "system",
+      "auto_route": true,
+      "strict_route": true,
+      "platform": {
+        "http_proxy": {
+          "enabled": true,
+          "server": "127.0.0.1",
+          "server_port": 7890
+        }
+      }
+    },
+    {
+      "tag": "mixed-in",
+      "type": "mixed",
+      "listen": "127.0.0.1",
+      "listen_port": 7890
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "Direct",
+      "type": "direct"
+    },
+    {
+      "type": "block",
+      "tag": "REJECT"
+    },
+    {
+      "type": "selector",
+      "tag": "🎯节点选择",
+      "outbounds": [
+        "智能选择",
+        "手动选择",
+        "全部节点",
+        "Direct",
+        "REJECT"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "智能选择"
+    },
+    {
+      "type": "selector",
+      "tag": "手动选择",
+      "outbounds": [
+        "🇭🇰-手动选择",
+        "🇯🇵-手动选择",
+        "🇸🇬-手动选择",
+        "🇺🇸-手动选择",
+        "🇹🇼-手动选择"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "🇭🇰-手动选择"
+    },
+    {
+      "type": "selector",
+      "tag": "智能选择",
+      "outbounds": [
+        "🇭🇰-Auto",
+        "🇯🇵-Auto",
+        "🇸🇬-Auto",
+        "🇺🇸-Auto",
+        "🇹🇼-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "🇸🇬-Auto"
+    },
+    {
+      "type": "selector",
+      "tag": "✈️电报信息",
+      "outbounds": [
+        "🎯节点选择",
+        "🇭🇰-Auto",
+        "🇯🇵-Auto",
+        "🇸🇬-Auto",
+        "🇺🇸-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "🎯节点选择"
+    },
+    {
+      "type": "selector",
+      "tag": "🤖AI服务",
+      "outbounds": [
+        "🇺🇸-Auto",
+        "🎯节点选择",
+        "🇭🇰-Auto",
+        "🇯🇵-Auto",
+        "🇸🇬-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "🇺🇸-Auto"
+    },
+    {
+      "type": "selector",
+      "tag": "🎬流媒体",
+      "outbounds": [
+        "🎯节点选择",
+        "🇭🇰-Auto",
+        "🇯🇵-Auto",
+        "🇸🇬-Auto",
+        "🇺🇸-Auto",
+        "🇹🇼-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "🎯节点选择"
+    },
+    {
+      "type": "selector",
+      "tag": "🍎苹果服务",
+      "outbounds": [
+        "Direct",
+        "🎯节点选择",
+        "🇭🇰-Auto",
+        "🇺🇸-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "Direct"
+    },
+    {
+      "type": "selector",
+      "tag": "Ⓜ️微软服务",
+      "outbounds": [
+        "Direct",
+        "🎯节点选择",
+        "🇭🇰-Auto",
+        "🇺🇸-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "Direct"
+    },
+    {
+      "type": "selector",
+      "tag": "🎵网易云",
+      "outbounds": [
+        "Direct",
+        "🎯节点选择"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "Direct"
+    },
+    {
+      "type": "selector",
+      "tag": "📥下载工具",
+      "outbounds": [
+        "Direct",
+        "🎯节点选择",
+        "🇭🇰-Auto",
+        "🇯🇵-Auto",
+        "🇸🇬-Auto",
+        "🇺🇸-Auto",
+        "🇹🇼-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "Direct"
+    },
+    {
+      "type": "selector",
+      "tag": "🐳漏网之鱼",
+      "outbounds": [
+        "Direct",
+        "🎯节点选择",
+        "🇭🇰-Auto",
+        "🇯🇵-Auto",
+        "🇸🇬-Auto",
+        "🇺🇸-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "🎯节点选择"
+    },
+    {
+      "type": "selector",
+      "tag": "🔧自定义域名",
+      "outbounds": [
+        "🎯节点选择",
+        "Direct",
+        "🇭🇰-Auto",
+        "🇯🇵-Auto",
+        "🇸🇬-Auto",
+        "🇺🇸-Auto"
+      ],
+      "interrupt_exist_connections": true,
+      "default": "🎯节点选择"
+    },
+    {
+      "type": "urltest",
+      "tag": "🇭🇰-Auto",
+      "outbounds": [
+        "{all}"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 50,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇭🇰|香港|[Hh][Kk]|Hong\\s*Kong)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "urltest",
+      "tag": "🇯🇵-Auto",
+      "outbounds": [
+        "{all}"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 50,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇯🇵|日本|东京|大阪|[Jj][Pp]|Japan)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "urltest",
+      "tag": "🇸🇬-Auto",
+      "outbounds": [
+        "{all}"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 50,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇸🇬|新加坡|狮城|[Ss][Gg]|Singapore)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "urltest",
+      "tag": "🇺🇸-Auto",
+      "outbounds": [
+        "{all}"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 50,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇺🇸|美国|United\\s*States|\\b[Uu][Ss](\\b|[_\\d]))"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "urltest",
+      "tag": "🇹🇼-Auto",
+      "outbounds": [
+        "{all}"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 50,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇹🇼|台[湾灣]|[Tt][Ww]|Taiwan)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "🇭🇰-手动选择",
+      "outbounds": [
+        "{all}"
+      ],
+      "interrupt_exist_connections": true,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇭🇰|香港|[Hh][Kk]|Hong\\s*Kong)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "🇯🇵-手动选择",
+      "outbounds": [
+        "{all}"
+      ],
+      "interrupt_exist_connections": true,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇯🇵|日本|东京|大阪|[Jj][Pp]|Japan)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "🇸🇬-手动选择",
+      "outbounds": [
+        "{all}"
+      ],
+      "interrupt_exist_connections": true,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇸🇬|新加坡|狮城|[Ss][Gg]|Singapore)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "🇺🇸-手动选择",
+      "outbounds": [
+        "{all}"
+      ],
+      "interrupt_exist_connections": true,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇺🇸|美国|United\\s*States|\\b[Uu][Ss](\\b|[_\\d]))"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "🇹🇼-手动选择",
+      "outbounds": [
+        "{all}"
+      ],
+      "interrupt_exist_connections": true,
+      "filter": [
+        {
+          "action": "include",
+          "keywords": [
+            "(🇹🇼|台[湾灣]|[Tt][Ww]|Taiwan)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "全部节点",
+      "outbounds": [
+        "{all}"
+      ],
+      "interrupt_exist_connections": true,
+      "filter": [
+        {
+          "action": "exclude",
+          "keywords": [
+            "剩余流量|距离下次重置|套餐到期|请使用最新代理工具|倍率提示"
+          ]
+        }
+      ]
+    }
+  ],
+  "route": {
+    "default_domain_resolver": "ali-doh",
+    "auto_detect_interface": true,
+    "find_process": true,
+    "final": "🐳漏网之鱼",
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "port": 53
+          },
+          {
+            "protocol": "dns"
+          }
+        ],
+        "action": "hijack-dns"
+      },
+      {
+        "clash_mode": "Direct",
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "domain_suffix": [
+          "wyrunning.dpdns.org",
+          "wyrunning.de5.net"
+        ],
+        "action": "route",
+        "outbound": "🔧自定义域名"
+      },
+      {
+        "domain_suffix": [
+          "ischinese.cn",
+          "zgzjzj.com"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "clash_mode": "AllowAds",
+            "invert": true
+          },
+          {
+            "rule_set": [
+              "sukka-reject-domain",
+              "sukka-reject"
+            ]
+          }
+        ],
+        "action": "reject"
+      },
+      {
+        "rule_set": [
+          "sukka-lan"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-telegram"
+        ],
+        "action": "route",
+        "outbound": "✈️电报信息"
+      },
+      {
+        "rule_set": [
+          "sukka-cdn"
+        ],
+        "action": "route",
+        "outbound": "📥下载工具"
+      },
+      {
+        "rule_set": [
+          "sukka-download-domain",
+          "sukka-download"
+        ],
+        "action": "route",
+        "outbound": "📥下载工具"
+      },
+      {
+        "rule_set": [
+          "sukka-apple-cdn"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-apple-cn"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-microsoft-cdn"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-ai"
+        ],
+        "action": "route",
+        "outbound": "🤖AI服务"
+      },
+      {
+        "rule_set": [
+          "sukka-stream"
+        ],
+        "action": "route",
+        "outbound": "🎬流媒体"
+      },
+      {
+        "rule_set": [
+          "sukka-netease"
+        ],
+        "action": "route",
+        "outbound": "🎵网易云"
+      },
+      {
+        "rule_set": [
+          "sukka-apple-services"
+        ],
+        "action": "route",
+        "outbound": "🍎苹果服务"
+      },
+      {
+        "rule_set": [
+          "sukka-microsoft"
+        ],
+        "action": "route",
+        "outbound": "Ⓜ️微软服务"
+      },
+      {
+        "rule_set": [
+          "sukka-domestic"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-direct"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-global"
+        ],
+        "action": "route",
+        "outbound": "🎯节点选择"
+      },
+      {
+        "ip_cidr": [
+          "104.168.22.124/32",
+          "10.144.144.0/24",
+          "8.138.212.194/32",
+          "100.64.0.0/10"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-telegram-ip"
+        ],
+        "action": "route",
+        "outbound": "✈️电报信息"
+      },
+      {
+        "rule_set": [
+          "sukka-stream-ip"
+        ],
+        "action": "route",
+        "outbound": "🎬流媒体"
+      },
+      {
+        "rule_set": [
+          "sukka-lan-ip"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-domestic-ip"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "rule_set": [
+          "sukka-china-ip"
+        ],
+        "action": "route",
+        "outbound": "Direct"
+      },
+      {
+        "ip_is_private": true,
+        "action": "route",
+        "outbound": "Direct"
+      }
+    ],
+    "rule_set": [
+      {
+        "type": "remote",
+        "tag": "sukka-reject-domain",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/domainset/reject.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-reject",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/reject.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-lan",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/lan.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-telegram",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/telegram.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-cdn",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/domainset/cdn.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-download-domain",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/domainset/download.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-download",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/download.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-apple-cdn",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/domainset/apple_cdn.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-apple-cn",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/apple_cn.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-microsoft-cdn",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/microsoft_cdn.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-ai",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/ai.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-stream",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/stream.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-netease",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/neteasemusic.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-apple-services",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/apple_services.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-microsoft",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/microsoft.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-domestic",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/domestic.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-direct",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/direct.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-global",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/non_ip/global.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-telegram-ip",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/ip/telegram.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-stream-ip",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/ip/stream.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-lan-ip",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/ip/lan.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-domestic-ip",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/ip/domestic.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      },
+      {
+        "type": "remote",
+        "tag": "sukka-china-ip",
+        "format": "source",
+        "url": "https://ruleset.skk.moe/sing-box/ip/china_ip.json",
+        "update_interval": "24h",
+        "http_client": "ruleset-client"
+      }
+    ]
+  },
+  "http_clients": [
+    {
+      "tag": "ruleset-client",
+      "detour": "🎯节点选择"
+    }
+  ]
+}
