@@ -150,3 +150,31 @@ CI：`.github/workflows/templates-ci.yml` 用假节点渲染模板并下载 sing
 ```bash
 python3 ci/validate_templates.py --out-dir build
 ```
+
+
+### 自动刷新 gist（rn-vps）
+
+`scripts/refresh_gists.py` 用于在 rn-vps 上刷新两个 gist：
+
+- 从 `providers.json` 读取两条订阅
+- 通过 cc-vps 的分流代理 `http://100.94.47.120:17891`（Tailscale serve -> cc-vps sing-box mixed 7891）拉取：
+  - `cute` 走国内 CN-EXIT 出口
+  - `taishan` 走海外出口
+- 用自定义 Sukka 模板展开（`cute` 节点排在前面，保证默认选到可用节点）
+- 用 `sing-box` 1.14.10 做 `check`
+- 更新 Windows / iOS 两个 gist
+
+在 rn-vps 上运行：
+
+```bash
+~/.local/bin/singbox-gist-refresh.sh
+```
+
+或：
+
+```bash
+cd ~/.local/share/sing-box-subscribe
+.venv/bin/python scripts/refresh_gists.py
+```
+
+可选参数：`--no-gist` 只本地生成并校验；`--proxy URL` 覆盖代理地址。
