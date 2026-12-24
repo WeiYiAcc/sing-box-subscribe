@@ -36,6 +36,9 @@
           "cloudflare-dns.com": [
             "104.16.248.249",
             "104.16.249.249"
+          ],
+          "vps-cloudcone-1.taila715da.ts.net": [
+            "100.94.47.120"
           ]
         }
       },
@@ -82,6 +85,13 @@
     ],
     "rules": [
       {
+        "domain": [
+          "vps-cloudcone-1.taila715da.ts.net"
+        ],
+        "action": "route",
+        "server": "hosts_fix"
+      },
+      {
         "clash_mode": "Direct",
         "action": "route",
         "server": "local"
@@ -112,6 +122,12 @@
               "sukka-reject"
             ]
           }
+        ],
+        "action": "reject"
+      },
+      {
+        "query_type": [
+          "AAAA"
         ],
         "action": "reject"
       },
@@ -159,9 +175,14 @@
       "stack": "system",
       "auto_route": true,
       "strict_route": true,
+      "route_exclude_address": [
+        "100.64.0.0/10",
+        "10.144.144.0/24",
+        "fd7a:115c:a1e0::/48"
+      ],
       "platform": {
         "http_proxy": {
-          "enabled": true,
+          "enabled": false,
           "server": "127.0.0.1",
           "server_port": 7890
         }
@@ -338,6 +359,16 @@
       ],
       "interrupt_exist_connections": true,
       "default": "🎯节点选择"
+    },
+    {
+      "type": "selector",
+      "tag": "🔧自定义默认直连",
+      "outbounds": [
+        "Direct",
+        "🎯节点选择",
+        "全部节点"
+      ],
+      "default": "Direct"
     },
     {
       "type": "urltest",
@@ -564,10 +595,11 @@
       {
         "domain_suffix": [
           "ischinese.cn",
-          "zgzjzj.com"
+          "zgzjzj.com",
+          "gxzf.gov.cn"
         ],
         "action": "route",
-        "outbound": "Direct"
+        "outbound": "🔧自定义默认直连"
       },
       {
         "type": "logical",

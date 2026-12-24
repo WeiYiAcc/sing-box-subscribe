@@ -32,7 +32,7 @@ TEMPLATES = {
 
 def fetch_subscription(session, provider, proxy):
     headers = {"User-Agent": provider.get("User-Agent", "")}
-    proxies = {"http": proxy, "https": proxy}
+    proxies = {"http": proxy, "https": proxy} if proxy else {}
     last_error = "unknown"
     for attempt in range(1, 13):
         try:
@@ -113,6 +113,37 @@ def update_gist(gh_bin, gist_id, filename, content):
         raise RuntimeError(f"gist update failed: {result.stderr[-500:]}")
 
 
+TAILNET_EXCLUDE = ["100.64.0.0/10", "10.144.144.0/24", "fd7a:115c:a1e0::/48"]
+TAILNET_HOST = "vps-cloudcone-1.taila715da.ts.net"
+TAILNET_IP = "100.94.47.120"
+
+
+def assert_invariants(label, config):
+    """Refuse to publish a gist that lost the hand-tuned tailnet/DNS fixes."""
+    problems = []
+    rules = config["dns"]["rules"]
+    aaaa = [i for i, r in enumerate(rules) if r.get("query_type") == ["AAAA"] and r.get("action") == "reject"]
+    https = [i for i, r in enumerate(rules) if r.get("query_type") == "HTTPS" and r.get("action") == "reject"]
+    if not aaaa or not https or aaaa[0] > https[0]:
+        problems.append("dns: AAAA reject missing or after HTTPS reject")
+    if label == "windows":
+        tun = next((i for i in config.get("inbounds", []) if i.get("type") == "tun"), None)
+        if tun is None:
+            problems.append("windows: no tun inbound")
+        else:
+            if tun.get("route_exclude_address") != TAILNET_EXCLUDE:
+                problems.append("windows: tun.route_exclude_address missing")
+            if (tun.get("platform", {}).get("http_proxy", {}) or {}).get("enabled") is not False:
+                problems.append("windows: tun.platform.http_proxy.enabled must be false")
+        hosts = next((s for s in config["dns"]["servers"] if s.get("tag") == "hosts_fix"), {})
+        if (hosts.get("predefined") or {}).get(TAILNET_HOST) != [TAILNET_IP]:
+            problems.append("windows: ts.net hosts entry missing")
+        if not any(TAILNET_HOST in json.dumps(r) for r in rules):
+            problems.append("windows: ts.net dns rule missing")
+    if problems:
+        raise RuntimeError(f"{label}: refusing to publish gist: " + "; ".join(problems))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--install-dir", default=str(DEFAULT_INSTALL))
@@ -138,7 +169,7 @@ def main():
     try:
         temp_providers = copy.deepcopy(providers)
         for provider in temp_providers["subscribes"]:
-            content = fetch_subscription(session, provider, args.proxy)
+            content = fetch_subscription(session, provider, None if provider.get("proxy") == "direct" else args.proxy)
             yaml_path = temp_dir / f"{provider['tag']}.yaml"
             yaml_path.write_bytes(content)
             os.chmod(yaml_path, 0o600)
@@ -165,6 +196,7 @@ def main():
                 if o.get("type") not in ("selector", "urltest", "direct", "block")
             ]
             print(f"{label}: check ok, nodes={len(nodes)}, bytes={len(content)}")
+            assert_invariants(label, config)
             if not args.no_gist:
                 for g_label, gist_id, filename in GISTS:
                     if g_label == label:

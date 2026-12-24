@@ -61,6 +61,29 @@ def sample_nodes():
     }
 
 
+
+TAILNET_EXCLUDE = ["100.64.0.0/10", "10.144.144.0/24", "fd7a:115c:a1e0::/48"]
+TAILNET_HOST = "vps-cloudcone-1.taila715da.ts.net"
+TAILNET_IP = "100.94.47.120"
+
+
+def assert_invariants(name, config):
+    """The templates must keep the tailnet / DNS fixes (see sing-box-config repo)."""
+    rules = config["dns"]["rules"]
+    aaaa = [i for i, r in enumerate(rules) if r.get("query_type") == ["AAAA"] and r.get("action") == "reject"]
+    https = [i for i, r in enumerate(rules) if r.get("query_type") == "HTTPS" and r.get("action") == "reject"]
+    assert aaaa and https and aaaa[0] < https[0], f"{name}: AAAA reject missing or after HTTPS reject"
+    if "windows" in name:
+        tun = next(i for i in config["inbounds"] if i.get("type") == "tun")
+        assert tun.get("route_exclude_address") == TAILNET_EXCLUDE, f"{name}: tun.route_exclude_address missing"
+        assert tun["platform"]["http_proxy"]["enabled"] is False, f"{name}: tun.platform.http_proxy must be off"
+        hosts = next(s for s in config["dns"]["servers"] if s.get("tag") == "hosts_fix")
+        assert hosts["predefined"].get(TAILNET_HOST) == [TAILNET_IP], f"{name}: ts.net hosts entry missing"
+        assert any(TAILNET_HOST in json.dumps(r) for r in rules), f"{name}: ts.net dns rule missing"
+        custom = [r for r in config["route"]["rules"] if "gxzf.gov.cn" in json.dumps(r)]
+        assert custom and custom[0]["outbound"] == "🔧自定义默认直连", f"{name}: custom direct rule missing"
+        assert any(o.get("tag") == "🔧自定义默认直连" for o in config["outbounds"]), f"{name}: custom direct selector missing"
+
 def validate(out_dir):
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -82,6 +105,7 @@ def validate(out_dir):
                 assert not (isinstance(item, str) and item.startswith("{") and item.endswith("}")), (
                     f"{template_path.name}: unresolved placeholder {item}"
                 )
+        assert_invariants(template_path.name, config)
         result_path = out_path / f"{template_path.stem}.json"
         result_path.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"rendered {template_path.name} -> {result_path}")

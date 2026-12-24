@@ -115,6 +115,12 @@
         "action": "reject"
       },
       {
+        "query_type": [
+          "AAAA"
+        ],
+        "action": "reject"
+      },
+      {
         "query_type": "HTTPS",
         "action": "reject"
       },
@@ -330,6 +336,16 @@
       ],
       "interrupt_exist_connections": true,
       "default": "🎯节点选择"
+    },
+    {
+      "type": "selector",
+      "tag": "🔧自定义默认直连",
+      "outbounds": [
+        "Direct",
+        "🎯节点选择",
+        "全部节点"
+      ],
+      "default": "Direct"
     },
     {
       "type": "urltest",
@@ -556,10 +572,11 @@
       {
         "domain_suffix": [
           "ischinese.cn",
-          "zgzjzj.com"
+          "zgzjzj.com",
+          "gxzf.gov.cn"
         ],
         "action": "route",
-        "outbound": "Direct"
+        "outbound": "🔧自定义默认直连"
       },
       {
         "type": "logical",
