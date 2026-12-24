@@ -83,6 +83,9 @@ def assert_invariants(name, config):
         custom = [r for r in config["route"]["rules"] if "gxzf.gov.cn" in json.dumps(r)]
         assert custom and custom[0]["outbound"] == "🔧自定义默认直连", f"{name}: custom direct rule missing"
         assert any(o.get("tag") == "🔧自定义默认直连" for o in config["outbounds"]), f"{name}: custom direct selector missing"
+        assert all(":" not in a for a in tun["address"]), f"{name}: tun.address must be IPv4 only (IPv6 ULA makes tailscaled DERP dials hang)"
+        proc = [r for r in config["route"]["rules"] if r.get("process_name")]
+        assert proc and proc[0].get("outbound") == "Direct" and "tailscaled.exe" in proc[0]["process_name"], f"{name}: tailscaled direct process rule missing"
 
 def validate(out_dir):
     out_path = Path(out_dir)
