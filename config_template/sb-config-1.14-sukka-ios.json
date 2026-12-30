@@ -182,6 +182,18 @@
       "tag": "REJECT"
     },
     {
+      "type": "naive",
+      "tag": "naive-vps",
+      "server": "feishu-hc.wyrunning.de5.net",
+      "server_port": 443,
+      "username": "__NAIVE_VPS_USER__",
+      "password": "__NAIVE_VPS_PASS__",
+      "tls": {
+        "enabled": true,
+        "server_name": "feishu-hc.wyrunning.de5.net"
+      }
+    },
+    {
       "type": "selector",
       "tag": "🎯节点选择",
       "outbounds": [
@@ -189,7 +201,8 @@
         "手动选择",
         "全部节点",
         "Direct",
-        "REJECT"
+        "REJECT",
+        "naive-vps-Auto"
       ],
       "interrupt_exist_connections": true,
       "default": "智能选择"
@@ -215,7 +228,8 @@
         "🇯🇵-Auto",
         "🇸🇬-Auto",
         "🇺🇸-Auto",
-        "🇹🇼-Auto"
+        "🇹🇼-Auto",
+        "naive-vps-Auto"
       ],
       "interrupt_exist_connections": true,
       "default": "🇸🇬-Auto"
@@ -521,7 +535,8 @@
       "type": "selector",
       "tag": "全部节点",
       "outbounds": [
-        "{all}"
+        "{all}",
+        "naive-vps"
       ],
       "interrupt_exist_connections": true,
       "filter": [
@@ -532,6 +547,16 @@
           ]
         }
       ]
+    },
+    {
+      "type": "urltest",
+      "tag": "naive-vps-Auto",
+      "outbounds": [
+        "naive-vps"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 50
     }
   ],
   "route": {

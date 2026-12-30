@@ -27,6 +27,20 @@ def init_parsers():
                 parsers_mod[f[0]] = importlib.import_module('parsers.' + f[0])
 
 
+def apply_secret_placeholders(obj):
+    repl = {
+        "__NAIVE_VPS_USER__": os.environ.get("NAIVE_VPS_USER", "__NAIVE_VPS_USER__"),
+        "__NAIVE_VPS_PASS__": os.environ.get("NAIVE_VPS_PASS", "__NAIVE_VPS_PASS__"),
+    }
+    if isinstance(obj, dict):
+        return {k: apply_secret_placeholders(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [apply_secret_placeholders(v) for v in obj]
+    if isinstance(obj, str) and obj in repl:
+        return repl[obj]
+    return obj
+
+
 def get_template():
     template_dir = 'config_template'  # 配置模板文件夹路径
     template_files = os.listdir(template_dir)  # 获取文件夹中的所有文件
@@ -594,7 +608,7 @@ if __name__ == '__main__':
         # print ('Mẫu cấu hình sử dụng: \033[33m' + template_list[uip] + '.json\033[0m')
         response = requests.get(providers['config_template'])
         response.raise_for_status()
-        config = response.json()
+        config = apply_secret_placeholders(response.json())
     else:
         template_list = get_template()
         if len(template_list) < 1:
@@ -606,7 +620,7 @@ if __name__ == '__main__':
         config_template_path = 'config_template/' + template_list[uip] + '.json'
         print('选择: \033[33m' + template_list[uip] + '.json\033[0m')
         # print ('Mẫu cấu hình sử dụng: \033[33m' + template_list[uip] + '.json\033[0m')
-        config = load_json(config_template_path)
+        config = apply_secret_placeholders(load_json(config_template_path))
     nodes = process_subscribes(providers["subscribes"])
 
     # 处理github加速

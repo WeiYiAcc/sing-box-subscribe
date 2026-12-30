@@ -144,6 +144,20 @@ def assert_invariants(label, config):
         raise RuntimeError(f"{label}: refusing to publish gist: " + "; ".join(problems))
 
 
+def load_naive_secret():
+    """Load self-hosted naive-vps credentials (env wins; else ~/.config/naive-vps)."""
+    os.environ.setdefault("NAIVE_VPS_USER", "pi")
+    if os.environ.get("NAIVE_VPS_PASS"):
+        return
+    secret = Path.home() / ".config/naive-vps/pass"
+    if secret.exists():
+        os.environ["NAIVE_VPS_PASS"] = secret.read_text(encoding="utf-8").strip()
+    else:
+        raise RuntimeError(
+            "missing NAIVE_VPS_PASS (set env or ~/.config/naive-vps/pass) for the naive-vps outbound"
+        )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--install-dir", default=str(DEFAULT_INSTALL))
@@ -153,6 +167,7 @@ def main():
     parser.add_argument("--no-gist", action="store_true")
     parser.add_argument("--keep-temp", action="store_true")
     args = parser.parse_args()
+    load_naive_secret()
 
     install_dir = Path(args.install_dir)
     python_bin = install_dir / ".venv/bin/python"
