@@ -46,3 +46,11 @@ is not set, and exports both variables before rendering.
   (klzgrad/naiveproxy#839).
 - On iPhone, replace the iOS gist with a profile built from this template and
   choose `naive-vps-Auto` (or `naive-vps` under `全部节点`).
+
+## Direct group for self-hosted domains (self-host group)
+
+The wyrunning.de5.net / wyrunning.dpdns.org domain suffix rule now points to
+its own selector '自建域名' (with house emoji), which defaults to Direct (so
+cc-vps, feishu-hc.*, Pi, orbit, etc. connect directly without touching the
+airport proxy). Switch it to 节点选择 / a regional Auto if direct access is
+blocked.

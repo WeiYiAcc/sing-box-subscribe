@@ -339,17 +339,17 @@
     },
     {
       "type": "selector",
-      "tag": "🔧自定义域名",
+      "tag": "🏠自建域名",
       "outbounds": [
-        "🎯节点选择",
         "Direct",
+        "🎯节点选择",
         "🇭🇰-Auto",
         "🇯🇵-Auto",
         "🇸🇬-Auto",
         "🇺🇸-Auto"
       ],
       "interrupt_exist_connections": true,
-      "default": "🎯节点选择"
+      "default": "Direct"
     },
     {
       "type": "selector",
@@ -592,7 +592,7 @@
           "wyrunning.de5.net"
         ],
         "action": "route",
-        "outbound": "🔧自定义域名"
+        "outbound": "🏠自建域名"
       },
       {
         "domain_suffix": [
