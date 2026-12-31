@@ -78,9 +78,21 @@
           ".local",
           ".lan"
         ]
+      },
+      {
+        "type": "tailscale",
+        "tag": "ts-dns",
+        "endpoint": "tailscale"
       }
     ],
     "rules": [
+      {
+        "domain_suffix": [
+          "taila715da.ts.net"
+        ],
+        "action": "route",
+        "server": "ts-dns"
+      },
       {
         "clash_mode": "Direct",
         "action": "route",

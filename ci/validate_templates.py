@@ -73,7 +73,23 @@ def assert_invariants(name, config):
     aaaa = [i for i, r in enumerate(rules) if r.get("query_type") == ["AAAA"] and r.get("action") == "reject"]
     https = [i for i, r in enumerate(rules) if r.get("query_type") == "HTTPS" and r.get("action") == "reject"]
     assert aaaa and https and aaaa[0] < https[0], f"{name}: AAAA reject missing or after HTTPS reject"
+    ts = next((s for s in config["dns"]["servers"] if s.get("tag") == "ts-dns"), None)
+    assert ts is not None, f"{name}: ts-dns dns server missing"
+    ts_rules = [
+        i for i, r in enumerate(rules)
+        if r.get("domain_suffix") == ["taila715da.ts.net"] and r.get("server") == "ts-dns"
+    ]
+    fakeip = [
+        i for i, r in enumerate(rules)
+        if r.get("query_type") == ["A", "AAAA"] and r.get("server") == "remote"
+    ]
+    assert ts_rules and fakeip and ts_rules[0] < fakeip[0], (
+        f"{name}: ts.net dns rule missing or after the fakeip rule"
+    )
     if "windows" in name:
+        assert ts.get("type") == "udp" and ts.get("server") == "100.100.100.100", (
+            f"{name}: ts-dns must be udp 100.100.100.100 (OS Tailscale MagicDNS)"
+        )
         tun = next(i for i in config["inbounds"] if i.get("type") == "tun")
         assert tun.get("route_exclude_address") == TAILNET_EXCLUDE, f"{name}: tun.route_exclude_address missing"
         assert tun["platform"]["http_proxy"]["enabled"] is False, f"{name}: tun.platform.http_proxy must be off"
@@ -86,6 +102,10 @@ def assert_invariants(name, config):
         assert all(":" not in a for a in tun["address"]), f"{name}: tun.address must be IPv4 only (IPv6 ULA makes tailscaled DERP dials hang)"
         proc = [r for r in config["route"]["rules"] if r.get("process_name")]
         assert proc and proc[0].get("outbound") == "Direct" and "tailscaled.exe" in proc[0]["process_name"], f"{name}: tailscaled direct process rule missing"
+    else:
+        assert ts.get("type") == "tailscale" and ts.get("endpoint") == "tailscale", (
+            f"{name}: ts-dns must be a tailscale dns server bound to the tailscale endpoint"
+        )
 
 def validate(out_dir):
     out_path = Path(out_dir)

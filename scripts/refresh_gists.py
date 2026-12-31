@@ -126,7 +126,22 @@ def assert_invariants(label, config):
     https = [i for i, r in enumerate(rules) if r.get("query_type") == "HTTPS" and r.get("action") == "reject"]
     if not aaaa or not https or aaaa[0] > https[0]:
         problems.append("dns: AAAA reject missing or after HTTPS reject")
+    ts = next((s for s in config["dns"]["servers"] if s.get("tag") == "ts-dns"), None)
+    if ts is None:
+        problems.append("dns: ts-dns server missing")
+    ts_rules = [
+        i for i, r in enumerate(rules)
+        if r.get("domain_suffix") == ["taila715da.ts.net"] and r.get("server") == "ts-dns"
+    ]
+    fakeip = [
+        i for i, r in enumerate(rules)
+        if r.get("query_type") == ["A", "AAAA"] and r.get("server") == "remote"
+    ]
+    if not ts_rules or not fakeip or ts_rules[0] > fakeip[0]:
+        problems.append("dns: ts.net dns rule missing or after fakeip rule")
     if label == "windows":
+        if ts is not None and (ts.get("type") != "udp" or ts.get("server") != "100.100.100.100"):
+            problems.append("windows: ts-dns must be udp 100.100.100.100")
         tun = next((i for i in config.get("inbounds", []) if i.get("type") == "tun"), None)
         if tun is None:
             problems.append("windows: no tun inbound")
@@ -140,6 +155,9 @@ def assert_invariants(label, config):
             problems.append("windows: ts.net hosts entry missing")
         if not any(TAILNET_HOST in json.dumps(r) for r in rules):
             problems.append("windows: ts.net dns rule missing")
+    else:
+        if ts is not None and (ts.get("type") != "tailscale" or ts.get("endpoint") != "tailscale"):
+            problems.append(f"{label}: ts-dns must be a tailscale dns server bound to the tailscale endpoint")
     if problems:
         raise RuntimeError(f"{label}: refusing to publish gist: " + "; ".join(problems))
 

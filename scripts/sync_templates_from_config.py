@@ -9,7 +9,7 @@ Single source of truth:
 The templates keep their own outbounds placeholders ({all}, region filters);
 these sections are copied verbatim from the canonical config:
   inbounds (tun route_exclude_address / platform.http_proxy, mixed port)
-  dns.servers[hosts_fix].predefined
+  dns.servers (hosts_fix, ts-dns, ...)
   dns.rules
   route.rules (+ any selector outbound those rules reference)
 
@@ -33,11 +33,7 @@ def sync_one(template, config):
     out = copy.deepcopy(template)
     out["inbounds"] = copy.deepcopy(config["inbounds"])
     t_dns, c_dns = out["dns"], config["dns"]
-    c_hosts = {s["tag"]: s for s in c_dns["servers"]}.get("hosts_fix")
-    if c_hosts is not None:
-        for i, s in enumerate(t_dns["servers"]):
-            if s.get("tag") == "hosts_fix":
-                t_dns["servers"][i] = copy.deepcopy(c_hosts)
+    t_dns["servers"] = copy.deepcopy(c_dns["servers"])
     t_dns["rules"] = copy.deepcopy(c_dns["rules"])
     out["route"]["rules"] = copy.deepcopy(config["route"]["rules"])
     # Bring over outbounds the copied rules reference (e.g. 🔧自定义默认直连)

@@ -81,6 +81,11 @@
           ".local",
           ".lan"
         ]
+      },
+      {
+        "type": "udp",
+        "tag": "ts-dns",
+        "server": "100.100.100.100"
       }
     ],
     "rules": [
@@ -90,6 +95,13 @@
         ],
         "action": "route",
         "server": "hosts_fix"
+      },
+      {
+        "domain_suffix": [
+          "taila715da.ts.net"
+        ],
+        "action": "route",
+        "server": "ts-dns"
       },
       {
         "clash_mode": "Direct",
