@@ -156,11 +156,9 @@ python3 ci/validate_templates.py --out-dir build
 
 `scripts/refresh_gists.py` 用于在 rn-vps 上刷新两个 gist：
 
-- 从 `providers.json` 读取两条订阅
-- 通过 cc-vps 的分流代理 `http://100.94.47.120:17891`（Tailscale serve -> cc-vps sing-box mixed 7891）拉取：
-  - `cute` 走国内 CN-EXIT 出口
-  - `taishan` 走海外出口
-- 用自定义 Sukka 模板展开（`cute` 节点排在前面，保证默认选到可用节点）
+- 从 `providers.json` 读取订阅（现有两条 taishan：`taishan`、`new`；cute 已移除）
+- 通过 cc-vps 的分流代理 `http://100.94.47.120:17891`（Tailscale serve -> cc-vps sing-box mixed 7891）拉取（两条 taishan 均走海外出口）
+- 用自定义 Sukka 模板展开（节点顺序按 `providers.json`）
 - 用 `sing-box` 1.14.10 做 `check`
 - 更新 Windows / iOS 两个 gist
 

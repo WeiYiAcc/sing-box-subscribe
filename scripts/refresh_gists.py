@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Fetch both airport subscriptions, render Sukka templates, validate and update gists.
+"""Fetch the taishan subscriptions, render Sukka templates, validate and update gists.
 
-Designed for rn-vps: requests go through cc-vps split proxy (tailnet tailscale serve),
-where cute is routed to the CN egress and taishan goes out via the overseas egress.
+Designed for rn-vps: requests go through cc-vps split proxy (tailnet tailscale serve).
 """
 import argparse
 import copy
@@ -208,11 +207,7 @@ def main():
             os.chmod(yaml_path, 0o600)
             provider["url"] = str(yaml_path)
 
-        # Keep cute nodes first (matches the working gist order; taishan may be exhausted).
-        temp_providers["subscribes"] = sorted(
-            temp_providers["subscribes"],
-            key=lambda p: 0 if p.get("tag") == "cute" else 1,
-        )
+        # Keep the subscription order from providers.json (taishan, new); no re-sorting.
         for label, _gist_id, _filename in GISTS:
             template_name = TEMPLATES[label]
             out_path = temp_dir / f"{label}.json"
